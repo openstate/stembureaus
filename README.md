@@ -32,10 +32,10 @@ Collecting and presenting stembureaus: [WaarIsMijnStemlokaal.nl](https://waarism
 - Production
    - Make sure to extract the latest MySQL backup in `docker/docker-entrypoint-initdb.d` if you want to import it: `gunzip latest-mysqldump-daily.sql.gz`
    - `cd docker`
-   - `sudo docker-compose up -d`
+   - `sudo docker compose up -d`
    - [Compile the assets](#compile-assets)
-   - The `docker-compose up` command above also loads the BAG data in MySQL, this can take more than 1 hour on a server (without SSD), so wait until `WaarIsMijnStemlokaal.nl` loads without errors before continuing with the commands below
-   - NOT NEEDED AS THIS DATA IS NOT UP TO DATE: Get buurt data: `sudo docker exec -it stm_app_1 /opt/stm/bin/get_address_data.sh`
+   - The `docker compose up` command above also loads the BAG data in MySQL, this can take more than 1 hour on a server (without SSD), so wait until `WaarIsMijnStemlokaal.nl` loads without errors before continuing with the commands below
+   - NOT NEEDED AS THIS DATA IS NOT UP TO DATE: Get buurt data: `sudo docker exec -it stm-app-1 /opt/stm/bin/get_address_data.sh`
    - Set up daily backups for MySQL and CKAN
       - Copy `docker/backup.sh.example` to `docker/backup.sh` and edit it
          - MySQL: Fill in the same `<DB_PASSWORD>` as used in `docker/docker-compose.yml`
@@ -48,29 +48,29 @@ Collecting and presenting stembureaus: [WaarIsMijnStemlokaal.nl](https://waarism
 - Development; Flask debug will be turned on which automatically reloads any changes made to Flask files so you don't have to restart the whole application manually
    - Make sure to extract the latest MySQL backup in `docker/docker-entrypoint-initdb.d` if you want to import it: `gunzip latest-mysqldump-daily.sql.gz`
    - `cd docker`
-   - `sudo docker-compose -f docker-compose.yml -f docker-compose-dev.yml up -d`
+   - `sudo docker compose -f docker-compose.yml -f docker-compose-dev.yml up -d`
    - [Compile the assets](#compile-assets)
-   - If you ran the `docker-compose up` command above for the first time or if you removed the `stm_stm-mysql-volume` then the BAG data will be loaded in MySQL, this can take something like 15 minutes (with an SSD), so wait until `WaarIsMijnStemlokaal.nl` loads without errors before continuing with the commands below
-   - NOT NEEDED AS THIS DATA IS NOT UP TO DATE: Get buurt data: `sudo docker exec -it stm_app_1 /opt/stm/bin/get_address_data.sh`
-   - Retrieve the IP address of the nginx container `sudo docker inspect stm_nginx_1` and add it to your hosts file `/etc/hosts`: `<IP_address> waarismijnstemlokaal.nl`
+   - If you ran the `docker compose up` command above for the first time or if you removed the `stm_stm-mysql-volume` then the BAG data will be loaded in MySQL, this can take something like 15 minutes (with an SSD), so wait until `WaarIsMijnStemlokaal.nl` loads without errors before continuing with the commands below
+   - NOT NEEDED AS THIS DATA IS NOT UP TO DATE: Get buurt data: `sudo docker exec -it stm-app-1 /opt/stm/bin/get_address_data.sh`
+   - Retrieve the IP address of the nginx container `sudo docker inspect stm-nginx-1` and add it to your hosts file `/etc/hosts`: `<IP_address> waarismijnstemlokaal.nl`
 - Useful commands
    - Remove and rebuild everything (this also removes the MySQL volume containing all gemeente, verkiezingen and BAG data (this is required if you want to load the .sql files from `docker/docker-entrypoint-initdb.d` again), but not the stembureaus data stored in CKAN)
-      - Production: `sudo docker-compose down --rmi all && sudo docker volume rm stm_stm-mysql-volume && sudo docker-compose up -d`
-      - Development: `sudo docker-compose -f docker-compose.yml -f docker-compose-dev.yml down --rmi all && sudo docker volume rm stm_stm-mysql-volume && sudo docker-compose -f docker-compose.yml -f docker-compose-dev.yml up -d`
-   - Reload Nginx: `sudo docker exec stm_nginx_1 nginx -s reload`
+      - Production: `sudo docker compose down --rmi all && sudo docker volume rm stm_stm-mysql-volume && sudo docker compose up -d`
+      - Development: `sudo docker compose -f docker-compose.yml -f docker-compose-dev.yml down --rmi all && sudo docker volume rm stm_stm-mysql-volume && sudo docker compose -f docker-compose.yml -f docker-compose-dev.yml up -d`
+   - Reload Nginx: `sudo docker exec stm-nginx-1 nginx -s reload`
    - Reload uWSGI (only for production as development environment doesn't use uWSGI and automatically reloads changes): `touch uwsgi-touch-reload`
 
 ## Compile assets
-- Install all packages (only need to run once after installation or when you change packages): `sudo docker exec stm_nodejs_1 yarn`
+- Install all packages (only need to run once after installation or when you change packages): `sudo docker exec stm-nodejs-1 yarn`
 
 Production
-- Compile CSS/JS to `static/dist` directory: `sudo docker exec stm_nodejs_1 yarn build`
+- Compile CSS/JS to `static/dist` directory: `sudo docker exec stm-nodejs-1 yarn build`
 
 After a rebuild of the assets, the app container must be restarted.
 
 Development
-- Compile CSS/JS to `static/dist` directory (with map files): `sudo docker exec stm_nodejs_1 yarn build`
-- Automatically compile CSS/JS when a file changes (simply refresh the page in your browser after a change): `sudo docker exec stm_nodejs_1 yarn watch`
+- Compile CSS/JS to `static/dist` directory (with map files): `sudo docker exec stm-nodejs-1 yarn build`
+- Automatically compile CSS/JS when a file changes (simply refresh the page in your browser after a change): `sudo docker exec stm-nodejs-1 yarn watch`
 
 
 ## Geolocating
@@ -98,11 +98,11 @@ the `bag` table:
 If this step is not performed, the `bag` table is created indirectly using `models.py` which does not create the correct indices.
 
 ### Running
-  - Run the tests: `sudo docker exec -it stm_app_1 nose2`
+  - Run the tests: `sudo docker exec -it stm-app-1 nose2`
   - Run 1 test: e.g. `sudo docker exec -it stm-app-1 nose2 tests.test_forms`
 
 ## CLI
-To access the CLI of the app run `sudo docker exec -it stm_app_1 bash` and run `flask`, `flask ckan` and `flask mysql` to see the available commands. Here are some CLI commands:
+To access the CLI of the app run `sudo docker exec -it stm-app-1 bash` and run `flask`, `flask ckan` and `flask mysql` to see the available commands. Here are some CLI commands:
 
 - `flask mysql add-admin-user <email>` add a new admin user with the specified email
 - `flask ckan add-new-datastore <ID_of_resource>` add a new datastore in a CKAN resource; this needs to be run once after you've created a new CKAN resource, see [Create new CKAN datasets and resources for new elections](#create-new-ckan-datasets-and-resources-for-new-elections)
@@ -114,7 +114,7 @@ To access the CLI of the app run `sudo docker exec -it stm_app_1 bash` and run `
 
 ## To enter the Flask application
 ```
-sudo docker exec -it stm_app_1 bash
+sudo docker exec -it stm-app-1 bash
 python
 from app import create_app
 app = create_app()
@@ -123,29 +123,29 @@ with app.app_context():
 ```
 
 ## To enter the MySQL database
-- `sudo docker exec -it stm_mysql_1 bash`
+- `sudo docker exec -it stm-mysql-1 bash`
 - `mysql -p`
 - Retrieve database password from `docker/docker-compose.yml` and enter it in the prompt
 
 ## Update Nginx
 - On development:
-   - `sudo docker-compose -f docker-compose.yml -f docker-compose-dev.yml build --pull nginx`
-   - `sudo docker-compose -f docker-compose.yml -f docker-compose-dev.yml up -d nginx`
+   - `sudo docker compose -f docker-compose.yml -f docker-compose-dev.yml build --pull nginx`
+   - `sudo docker compose -f docker-compose.yml -f docker-compose-dev.yml up -d nginx`
 - On production:
-   - `sudo docker-compose build --pull nginx`
-   - `sudo docker-compose up -d nginx`
+   - `sudo docker compose build --pull nginx`
+   - `sudo docker compose up -d nginx`
 
 ## Update App (Python)
 - On development:
-   - `sudo docker-compose -f docker-compose.yml -f docker-compose-dev.yml build --pull app`
-   - `sudo docker-compose -f docker-compose.yml -f docker-compose-dev.yml up -d app`
+   - `sudo docker compose -f docker-compose.yml -f docker-compose-dev.yml build --pull app`
+   - `sudo docker compose -f docker-compose.yml -f docker-compose-dev.yml up -d app`
 - On production:
-   - `sudo docker-compose build --pull app`
-   - `sudo docker-compose up -d app`
+   - `sudo docker compose build --pull app`
+   - `sudo docker compose up -d app`
 
 ## Update MySQL
-- `sudo docker-compose pull mysql`
-- `sudo docker-compose up -d mysql`
+- `sudo docker compose pull mysql`
+- `sudo docker compose up -d mysql`
 - Note: if you change the major version of Mysql, then also change the version used in update_bag.sh(.example)
 
 ## Deploying
@@ -164,4 +164,4 @@ or if you see something like this in your Docker logs:
 > nginx_1   | 2021/12/20 16:12:40 [error] 30#30: *1 upstream prematurely closed connection while reading response header from upstream, client: 172.18.0.1, server: waarismijnstemlokaal.nl, request: "GET / HTTP/1.1", upstream: "http://172.18.0.3:5000/", host: "waarismijnstemlokaal.nl"
 
 
-then you are probably mixing up development and production images for the `app` and `nginx` services (to be precise, nginx uses a normal HTTP request in the development environment, but uses uwsgi in production). Stop and remove the app and nginx containers and remove the app and nginx images. Build again (use the `--no-cache` option) and *make sure* that you use `sudo docker-compose -f docker-compose.yml -f docker-compose-dev.yml build --no-cache app nginx` for development and simply `sudo docker-compose build --no-cache app nginx` for production.
+then you are probably mixing up development and production images for the `app` and `nginx` services (to be precise, nginx uses a normal HTTP request in the development environment, but uses uwsgi in production). Stop and remove the app and nginx containers and remove the app and nginx images. Build again (use the `--no-cache` option) and *make sure* that you use `sudo docker compose -f docker-compose.yml -f docker-compose-dev.yml build --no-cache app nginx` for development and simply `sudo docker compose build --no-cache app nginx` for production.
